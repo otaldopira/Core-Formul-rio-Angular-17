@@ -1,0 +1,536 @@
+<p-toast position="top-right" />
+
+<div class="p-4 surface-ground min-h-screen">
+
+  <!-- Cabeçalho -->
+  <div class="mb-4">
+    <h1 class="text-3xl font-bold m-0">Form Engine — Demo Completo</h1>
+    <p class="text-500 mt-1 mb-0">
+      Portfólio de features: opções estáticas, filtradas e via API · visible · enabled ·
+      required · validators dinâmicos · resetRules · FormArray row-scoped · rowValidators ·
+      edit mode · submit flow
+    </p>
+  </div>
+
+  <div class="grid">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         COLUNA ESQUERDA — Formulário
+    ═══════════════════════════════════════════════════════════════════════════ -->
+    <div class="col-12 lg:col-8">
+      <form [formGroup]="form" class="flex flex-column gap-3" (ngSubmit)="submit()">
+
+        <!-- ── SEÇÃO 1: Controles de Demo ───────────────────────────────────── -->
+        <p-card>
+          <ng-template pTemplate="header">
+            <div class="px-4 pt-3 flex align-items-center gap-2">
+              <span class="text-lg font-semibold">Controles de Demo</span>
+              <p-tag value="alteram o form em runtime" severity="info" />
+            </div>
+          </ng-template>
+
+          <div class="grid">
+            <div class="col-12 md:col-6">
+              <label class="font-medium mb-2 block">Perfil do Usuário</label>
+              <p-dropdown
+                formControlName="perfilUsuario"
+                [options]="perfilOpcoes()"
+                [style]="{ width: '100%' }"
+              />
+              <small class="text-500">
+                Admin → habilita "Obs. Administrativa" e muda validators
+              </small>
+            </div>
+
+            <div class="col-12 md:col-6 flex align-items-center gap-3 pt-4">
+              <p-checkbox formControlName="modoRestrito" [binary]="true" inputId="modoRestrito" />
+              <div>
+                <label for="modoRestrito" class="font-medium cursor-pointer">Modo Restrito</label>
+                <p class="text-500 text-xs m-0">
+                  Restringe validators, reseta "Urgente" e muda required de campos
+                </p>
+              </div>
+            </div>
+          </div>
+        </p-card>
+
+        <!-- ── SEÇÃO 2: Opções (3 variantes) ────────────────────────────────── -->
+        <p-card>
+          <ng-template pTemplate="header">
+            <div class="px-4 pt-3 flex align-items-center gap-2">
+              <span class="text-lg font-semibold">Informações do Agendamento</span>
+            </div>
+          </ng-template>
+
+          <div class="flex flex-column gap-3">
+
+            <!-- Modalidade — array estático -->
+            <div class="field">
+              <label class="font-medium mb-1 flex align-items-center gap-2">
+                Modalidade <span class="text-red-500">*</span>
+                <p-tag value="options: array fixo" severity="secondary" styleClass="text-xs" />
+              </label>
+              <p-dropdown
+                formControlName="modalidade"
+                [options]="modalidadeOpcoes()"
+                placeholder="Selecione"
+                [style]="{ width: '100%' }"
+              />
+              @if (form.get('modalidade')?.invalid && form.get('modalidade')?.touched) {
+                <small class="text-red-500">Campo obrigatório</small>
+              }
+            </div>
+
+            <!-- Especialidade — função de filtro -->
+            <div class="field">
+              <label class="font-medium mb-1 flex align-items-center gap-2">
+                Especialidade <span class="text-red-500">*</span>
+                <p-tag value="options: função (sem API)" severity="warning" styleClass="text-xs" />
+              </label>
+              <p-dropdown
+                formControlName="especialidade"
+                [options]="especialidadeOpcoes()"
+                placeholder="Filtra conforme modalidade"
+                [style]="{ width: '100%' }"
+              />
+              @if (form.get('especialidade')?.invalid && form.get('especialidade')?.touched) {
+                <small class="text-red-500">Campo obrigatório</small>
+              }
+              <small class="text-500">Mude a modalidade → especialidades disponíveis filtram no front-end</small>
+            </div>
+
+            <!-- Profissional — API com dependsOn e cache -->
+            @if (profissionalState.visible()) {
+              <div class="field">
+                <label class="font-medium mb-1 flex align-items-center gap-2">
+                  Profissional
+                  @if (profissionalState.required()) { <span class="text-red-500">*</span> }
+                  <p-tag value="optionsSource (API)" severity="success" styleClass="text-xs" />
+                  @if (profissionalState.optionsLoading()) {
+                    <p-tag value="carregando..." severity="secondary" styleClass="text-xs" />
+                  }
+                </label>
+                <p-dropdown
+                  formControlName="profissional"
+                  [options]="profissionalOpcoes()"
+                  placeholder="Selecione o profissional"
+                  [style]="{ width: '100%' }"
+                />
+                @if (form.get('profissional')?.invalid && form.get('profissional')?.touched) {
+                  <small class="text-red-500">Campo obrigatório</small>
+                }
+                <small class="text-500">Recarrega via API quando especialidade ou modalidade muda (cache por parâmetros)</small>
+              </div>
+            }
+
+            <!-- Motivo Presencial — visible + required + validators dinâmicos -->
+            @if (motivoPresencialState.visible()) {
+              <div class="field">
+                <label class="font-medium mb-1 flex align-items-center gap-2">
+                  Motivo do Atendimento Presencial
+                  @if (motivoPresencialState.required()) { <span class="text-red-500">*</span> }
+                  <p-tag value="visible + required + validators dinâmicos" severity="danger" styleClass="text-xs" />
+                </label>
+                <textarea
+                  pInputTextarea
+                  formControlName="motivoPresencial"
+                  [placeholder]="'Mínimo 10 caracteres'"
+                  rows="3"
+                  style="width: 100%"
+                ></textarea>
+                @if (form.get('motivoPresencial')?.hasError('required') && form.get('motivoPresencial')?.touched) {
+                  <small class="text-red-500">Campo obrigatório</small>
+                }
+                @if (form.get('motivoPresencial')?.hasError('minlength')) {
+                  <small class="text-red-500">
+                    Mínimo {{ form.get('motivoPresencial')?.errors?.['minlength']?.requiredLength }} caracteres
+                  </small>
+                }
+                <small class="text-500">Aparece apenas quando modalidade = Presencial</small>
+              </div>
+            }
+
+          </div>
+        </p-card>
+
+        <!-- ── SEÇÃO 3: Enabled / Required / Validators Dinâmicos ────────────── -->
+        <p-card>
+          <ng-template pTemplate="header">
+            <div class="px-4 pt-3">
+              <span class="text-lg font-semibold">Campos com Estado Dinâmico</span>
+            </div>
+          </ng-template>
+
+          <div class="flex flex-column gap-3">
+
+            <!-- Observação Admin — enabled por perfil, required por modoRestrito -->
+            <div class="field">
+              <label class="font-medium mb-1 flex align-items-center gap-2">
+                Observação Administrativa
+                @if (obsAdminState.required()) { <span class="text-red-500">*</span> }
+                <p-tag value="enabled + required dinâmicos" severity="danger" styleClass="text-xs" />
+              </label>
+              <textarea
+                pInputTextarea
+                formControlName="observacaoAdmin"
+                [placeholder]="obsAdminState.enabled() ? 'Disponível para Admin' : 'Somente Admin pode editar'"
+                rows="2"
+                style="width: 100%"
+              ></textarea>
+              @if (form.get('observacaoAdmin')?.hasError('required') && form.get('observacaoAdmin')?.touched) {
+                <small class="text-red-500">Obrigatório para Admin em Modo Restrito</small>
+              }
+              @if (form.get('observacaoAdmin')?.hasError('minlength')) {
+                <small class="text-red-500">
+                  Mínimo {{ form.get('observacaoAdmin')?.errors?.['minlength']?.requiredLength }} caracteres
+                </small>
+              }
+              <small class="text-500">
+                Enabled: {{ obsAdminState.enabled() ? 'Sim (perfil Admin)' : 'Não (perfil ' + form.get('perfilUsuario')?.value + ')' }}
+                · Required: {{ obsAdminState.required() ? 'Sim (Admin + Modo Restrito)' : 'Não' }}
+              </small>
+            </div>
+
+            <!-- Duração — validators mudam com modalidade e modoRestrito -->
+            <div class="field">
+              <label class="font-medium mb-1 flex align-items-center gap-2">
+                Duração (min)
+                @if (duracaoState.required()) { <span class="text-red-500">*</span> }
+                <p-tag value="validators dinâmicos (dependsOn)" severity="danger" styleClass="text-xs" />
+              </label>
+              <p-inputNumber
+                formControlName="duracao"
+                [showButtons]="true"
+                [min]="1"
+                [style]="{ width: '100%' }"
+              />
+              @if (form.get('duracao')?.hasError('min')) {
+                <small class="text-red-500">
+                  Mínimo: {{ form.get('duracao')?.errors?.['min']?.min }} min
+                </small>
+              }
+              @if (form.get('duracao')?.hasError('max')) {
+                <small class="text-red-500">
+                  Máximo: {{ form.get('duracao')?.errors?.['max']?.max }} min
+                </small>
+              }
+              <small class="text-500">
+                Regra atual:
+                @if (form.get('modoRestrito')?.value || form.get('modalidade')?.value === 'telemedicina') {
+                  Modo Restrito ou Telemedicina → 15–60 min
+                } @else {
+                  Outros → 30–180 min
+                }
+              </small>
+            </div>
+
+            <!-- Urgente — resetRule condicional -->
+            <div class="field flex align-items-start gap-3">
+              <p-checkbox formControlName="urgente" [binary]="true" inputId="urgente" />
+              <div>
+                <label for="urgente" class="font-medium cursor-pointer flex align-items-center gap-2">
+                  Urgente
+                  <p-tag value="resetRule com condition" severity="warning" styleClass="text-xs" />
+                </label>
+                <p class="text-500 text-xs m-0">
+                  Ao ativar Modo Restrito, este campo é resetado para false automaticamente
+                </p>
+              </div>
+            </div>
+
+            <!-- Obs. Paciente — visible + resetRule com condition -->
+            @if (obsPacienteState.visible()) {
+              <div class="field">
+                <label class="font-medium mb-1 flex align-items-center gap-2">
+                  Observação do Paciente
+                  <p-tag value="visible + resetRule condicional" severity="warning" styleClass="text-xs" />
+                </label>
+                <textarea
+                  pInputTextarea
+                  formControlName="observacaoPaciente"
+                  placeholder="Informações relevantes para o profissional"
+                  rows="2"
+                  style="width: 100%"
+                ></textarea>
+                <small class="text-500">Reseta APENAS quando profissional é desmarcado (não ao trocar)</small>
+              </div>
+            }
+
+          </div>
+        </p-card>
+
+        <!-- ── SEÇÃO 4: FormArray com rowValidators ──────────────────────────── -->
+        @if (horariosState.visible()) {
+          <p-card>
+            <ng-template pTemplate="header">
+              <div class="px-4 pt-3 flex align-items-center justify-content-between">
+                <div class="flex align-items-center gap-2">
+                  <span class="text-lg font-semibold">Horários</span>
+                  <p-tag value="FormArray row-scoped + rowValidators" severity="success" styleClass="text-xs" />
+                </div>
+                <p-button
+                  label="Adicionar Horário"
+                  icon="pi pi-plus"
+                  size="small"
+                  [disabled]="rows().length >= 5"
+                  (onClick)="addHorario()"
+                />
+              </div>
+            </ng-template>
+
+            @if (rows().length === 0) {
+              <div class="p-4 border-1 border-dashed border-300 border-round text-center text-500">
+                Nenhum horário — clique em "Adicionar Horário"
+              </div>
+            }
+
+            <div [formArrayName]="'horarios'" class="flex flex-column gap-3">
+              @for (row of rows(); track row.rowIndex) {
+                <div
+                  [formGroupName]="row.rowIndex"
+                  class="p-3 border-1 border-round surface-section"
+                  [class.border-red-300]="row.rowForm.invalid && row.rowForm.touched"
+                  [class.border-300]="!row.rowForm.invalid || !row.rowForm.touched"
+                >
+                  <div class="flex align-items-center justify-content-between mb-3">
+                    <span class="font-semibold text-600">Horário #{{ row.rowIndex + 1 }}</span>
+                    <p-button
+                      icon="pi pi-trash"
+                      severity="danger"
+                      [text]="true"
+                      size="small"
+                      (onClick)="removeHorario(row.rowIndex)"
+                    />
+                  </div>
+
+                  <div class="grid">
+
+                    <!-- Data Início -->
+                    <div class="col-12 md:col-5 field">
+                      <label class="font-medium mb-1 block">Data Início <span class="text-red-500">*</span></label>
+                      <p-calendar
+                        formControlName="dataInicio"
+                        dateFormat="dd/mm/yy"
+                        [showIcon]="true"
+                        [style]="{ width: '100%' }"
+                      />
+                      @if (row.rowForm.get('dataInicio')?.invalid && row.rowForm.get('dataInicio')?.touched) {
+                        <small class="text-red-500">Data obrigatória</small>
+                      }
+                    </div>
+
+                    <!-- Data Fim -->
+                    <div class="col-12 md:col-5 field">
+                      <label class="font-medium mb-1 block">Data Fim <span class="text-red-500">*</span></label>
+                      <p-calendar
+                        formControlName="dataFim"
+                        dateFormat="dd/mm/yy"
+                        [showIcon]="true"
+                        [style]="{ width: '100%' }"
+                      />
+                      @if (row.rowForm.get('dataFim')?.invalid && row.rowForm.get('dataFim')?.touched) {
+                        <small class="text-red-500">Data obrigatória</small>
+                      }
+                    </div>
+
+                    <!-- Botão de remoção extra espaçado -->
+                    <div class="col-12 md:col-2"></div>
+
+                    <!-- Erro de rowValidator (cross-field) -->
+                    @if (row.rowForm.hasError('fimAnteriorInicio')) {
+                      <div class="col-12">
+                        <small class="text-red-500 flex align-items-center gap-1">
+                          <i class="pi pi-exclamation-triangle"></i>
+                          Data Fim deve ser posterior à Data Início
+                        </small>
+                      </div>
+                    }
+
+                    <!-- Períodos — multiselect row-scoped via API -->
+                    <div class="col-12 field">
+                      <label class="font-medium mb-1 flex align-items-center gap-2">
+                        Períodos Disponíveis
+                        <p-tag value="API row-scoped" severity="success" styleClass="text-xs" />
+                        @if (rowStateOf(row.rowIndex, 'periodos')?.optionsLoading()) {
+                          <p-tag value="buscando..." severity="secondary" styleClass="text-xs" />
+                        }
+                      </label>
+                      <p-multiSelect
+                        formControlName="periodos"
+                        [options]="(rowStateOf(row.rowIndex, 'periodos')?.options$ | async) ?? []"
+                        [placeholder]="rowStateOf(row.rowIndex, 'periodos')?.enabled() ? 'Selecione os períodos' : 'Preencha as datas primeiro'"
+                        [disabled]="!rowStateOf(row.rowIndex, 'periodos')?.enabled()"
+                        [style]="{ width: '100%' }"
+                      />
+                      <small class="text-500">
+                        Recarrega API apenas para esta linha quando dataInicio ou dataFim mudar
+                      </small>
+                    </div>
+
+                  </div>
+                </div>
+              }
+            </div>
+          </p-card>
+        }
+
+        <!-- ── Ações do Formulário ────────────────────────────────────────────── -->
+        <div class="flex gap-2 flex-wrap">
+          <p-button
+            label="Carregar Dados (Edição)"
+            icon="pi pi-download"
+            severity="secondary"
+            (onClick)="carregarDados()"
+          />
+          <p-button
+            label="Limpar"
+            icon="pi pi-times"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="limpar()"
+          />
+          <p-button
+            label="Enviar Agendamento"
+            icon="pi pi-check"
+            type="button"
+            [loading]="isSubmitting()"
+            [disabled]="isSubmitting()"
+            (onClick)="submit()"
+          />
+          @if (submitStatus() === 'success') {
+            <div class="flex align-items-center gap-2 text-green-600">
+              <i class="pi pi-check-circle"></i>
+              <span class="font-medium">Enviado com sucesso!</span>
+            </div>
+          }
+        </div>
+
+      </form>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         COLUNA DIREITA — Debug / Performance
+    ═══════════════════════════════════════════════════════════════════════════ -->
+    <div class="col-12 lg:col-4 flex flex-column gap-3">
+
+      <!-- Performance -->
+      <p-card header="Performance">
+        <div class="flex flex-column gap-2 text-sm">
+          <div class="flex justify-content-between">
+            <span class="text-500">ngDoCheck (ciclos CD)</span>
+            <span class="font-bold">{{ doCheckCount }}</span>
+          </div>
+          <div class="flex justify-content-between">
+            <span class="text-500">ngAfterViewChecked</span>
+            <span class="font-bold text-blue-600">{{ viewCheckCount }}</span>
+          </div>
+          <div class="flex justify-content-between">
+            <span class="text-500">Chamadas à API</span>
+            <span class="font-bold text-green-600">{{ apiCounter.callCount() }}</span>
+          </div>
+          <div class="flex justify-content-between">
+            <span class="text-500">Linhas no FormArray</span>
+            <span class="font-bold">{{ rows().length }}</span>
+          </div>
+          <div class="flex justify-content-between">
+            <span class="text-500">Formulário válido?</span>
+            <span class="font-bold" [class.text-green-600]="form.valid" [class.text-red-500]="form.invalid">
+              {{ form.valid ? 'Sim' : 'Não' }}
+            </span>
+          </div>
+        </div>
+        <div class="mt-2">
+          <p-button label="Reset contadores" [text]="true" severity="secondary" size="small" (onClick)="resetCounters()" />
+        </div>
+      </p-card>
+
+      <!-- Estado dos Campos -->
+      <p-card header="Estado dos Campos (Signals)">
+        <div class="flex flex-column gap-1 text-xs">
+          @for (entry of [
+            { label: 'perfilUsuario',    state: perfilUsuarioState },
+            { label: 'modoRestrito',     state: modoRestritoState },
+            { label: 'modalidade',       state: modalidadeState },
+            { label: 'especialidade',    state: especialidadeState },
+            { label: 'profissional',     state: profissionalState },
+            { label: 'motivoPresencial', state: motivoPresencialState },
+            { label: 'obsAdmin',         state: obsAdminState },
+            { label: 'duracao',          state: duracaoState },
+            { label: 'urgente',          state: urgenteState },
+            { label: 'obsPaciente',      state: obsPacienteState },
+            { label: 'horarios',         state: horariosState }
+          ]; track entry.label) {
+            <div class="flex align-items-center gap-1 p-1 border-round surface-100">
+              <span class="w-8rem font-medium text-600 overflow-hidden text-overflow-ellipsis white-space-nowrap">
+                {{ entry.label }}
+              </span>
+              <div class="flex gap-1 flex-wrap">
+                <p-chip
+                  [label]="entry.state.visible() ? 'V' : '-'"
+                  [styleClass]="'text-xs px-1 ' + (entry.state.visible() ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-400')"
+                  pTooltip="visible"
+                />
+                <p-chip
+                  [label]="entry.state.enabled() ? 'E' : '-'"
+                  [styleClass]="'text-xs px-1 ' + (entry.state.enabled() ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-400')"
+                  pTooltip="enabled"
+                />
+                <p-chip
+                  [label]="entry.state.required() ? 'R' : '-'"
+                  [styleClass]="'text-xs px-1 ' + (entry.state.required() ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-400')"
+                  pTooltip="required"
+                />
+              </div>
+            </div>
+          }
+          <div class="text-400 mt-1">V=visible · E=enabled · R=required</div>
+        </div>
+      </p-card>
+
+      <!-- Estado das Linhas do FormArray -->
+      @if (rows().length > 0) {
+        <p-card header="Estado das Linhas (Row-Scoped)">
+          @for (row of rows(); track row.rowIndex) {
+            <div [class.mb-3]="!$last">
+              <div class="flex align-items-center justify-content-between mb-1">
+                <span class="font-semibold text-sm text-600">Linha {{ row.rowIndex + 1 }}</span>
+                <div class="flex gap-1">
+                  <p-chip
+                    [label]="row.rowForm.valid ? 'válida' : 'inválida'"
+                    [styleClass]="'text-xs ' + (row.rowForm.valid ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600')"
+                  />
+                  @if (row.rowForm.hasError('fimAnteriorInicio')) {
+                    <p-chip label="fim<início" styleClass="text-xs bg-yellow-100 text-yellow-700" />
+                  }
+                </div>
+              </div>
+              <div class="flex flex-column gap-1 text-xs">
+                @for (fk of ['dataInicio', 'dataFim', 'periodos']; track fk) {
+                  <div class="flex align-items-center gap-1 p-1 border-round surface-100">
+                    <span class="w-5rem font-medium text-600">{{ fk }}</span>
+                    <p-chip
+                      [label]="rowStateOf(row.rowIndex, fk)?.enabled() ? 'enabled' : 'disabled'"
+                      [styleClass]="'text-xs ' + (rowStateOf(row.rowIndex, fk)?.enabled() ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-400')"
+                    />
+                    @if (rowStateOf(row.rowIndex, fk)?.optionsLoading()) {
+                      <p-chip label="loading" styleClass="text-xs bg-yellow-100 text-yellow-700" />
+                    }
+                    @if (row.rowForm.get(fk)?.invalid && row.rowForm.get(fk)?.touched) {
+                      <p-chip label="inválido" styleClass="text-xs bg-red-100 text-red-600" />
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </p-card>
+      }
+
+      <!-- Valor do Formulário -->
+      <p-card header="Valor Atual (getRawValue)">
+        <pre class="text-xs m-0 overflow-auto max-h-15rem surface-100 p-2 border-round">{{ formValue() | json }}</pre>
+      </p-card>
+
+    </div>
+  </div>
+</div>
